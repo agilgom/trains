@@ -1,9 +1,50 @@
 # Terrain, population density and railways map
 
-## Layers and limitations
+## Usage
 
-- **Terrain** is Esri's shaded-relief basemap; the light basemap is an
-  alternative. The initial view shows the contiguous US; pan and zoom worldwide.
+The map is maintained directly as static files in `docs/` (`index.html`, `styles.css`, `app.js`, plus a redirect in `geography_railways.html`).
+
+Preview locally (includes the built-in `/api/eu-trains` proxy for Spain, Ireland, Norway, and US Commuter Rail MBTA + SEPTA):
+
+```bash
+python server.py
+```
+
+Then open `http://127.0.0.1:8000` in your browser.
+
+Optional $0 free-API-key feeds automatically activate when you set environment variables before running `python server.py` (or via `wrangler secret put` in `worker/`):
+- `NS_API_KEY`: Netherlands (NS Virtual Train API — free key from [apiportal.ns.nl](https://apiportal.ns.nl/))
+- `TRAFIKVERKET_API_KEY`: Sweden (Trafikverket TrainPosition API — free key from [api.trafikinfo.trafikverket.se](https://api.trafikinfo.trafikverket.se/))
+- `ODPT_API_KEY`: Japan (ODPT Public Transportation Open Data Center — free key from [developer.odpt.org](https://developer.odpt.org/))
+
+To enable the proxied feeds in the **Live trains** layer on a static host like GitHub Pages for $0, deploy the free-tier Cloudflare Worker in `worker/`:
+
+```bash
+cd worker
+npx wrangler deploy
+```
+
+Then set `PROXY_EU_TRAINS_URL` in `docs/app.js` (or pass `?proxy=https://<your-worker>.workers.dev/trains` in the URL).
+
+## Features
+
+- **Projection toggle (Globe / Flat map):** Built on MapLibre GL JS v5; click the
+  top-left **Globe / Flat map** button to switch seamlessly between 2D Web Mercator
+  and an interactive 3D globe (all base layers, population density, OpenRailwayMap
+  overlays, and live trains render on both).
+- **Place search & quick-jump presets:** Search any city, station, or region via
+  OpenStreetMap Nominatim, or use the **US / Europe / Japan / World** buttons.
+- **Shareable URL state:** Map position, zoom, Globe/Flat mode, active layers, and
+  population density opacity automatically sync to the URL `#hash` for easy
+  bookmarking and sharing.
+- **Collapsible drawers & opacity control:** Both **Layers** and **Legends** can be
+  collapsed (and auto-collapse on small screens), and **Population density** includes
+  a live 0–100% opacity slider.
+
+## Layers and limitations
+- **Base layers** (choose one in the layer switcher):
+  - **Terrain (Shaded Relief)** is Esri's shaded-relief basemap (default). The initial view shows the contiguous US; pan and zoom worldwide.
+  - **Elevation (OpenTopoMap)** renders an elevation-tinted topographic hillshade from OpenStreetMap and SRTM data.
 - **Population density** uses the global
   [WorldPop 2020 density dataset](https://www.worldpop.org/doi/10.5258/SOTON/WP00674),
   served by [WorldPop and Esri](https://worldpop.arcgis.com/arcgis/rest/services/WorldPop_Population_Density_1km/ImageServer).
@@ -31,9 +72,22 @@
   access; the map warns if a tile fails to load. Follow its
   [usage policy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/API):
   it is a volunteer service, not for bulk downloads or high-traffic use.
+- **Railway standard** shows track classification (branch lines, main lines, and
+  high-speed lines) from OpenRailwayMap.
 - **Railway electrification** shows which rail lines are electrified via overhead
-  catenary or third rail. Color coding indicates electrification type and status.
-  Coverage varies by region; this layer is based on OpenStreetMap data.
-- **Railway gauge** displays track gauge information (standard, broad, narrow gauge).
-  Different colors represent different gauge widths. This helps identify
-  interoperability constraints across rail networks.
+  catenary or third rail, along with DC and AC voltage classes. Coverage varies
+  by region; this layer is based on OpenStreetMap data.
+- **Railway gauge** displays track gauge information (standard, broad, narrow,
+  dual, and multiple gauge). This helps identify interoperability constraints
+  across rail networks.
+- **Railway signaling** displays OpenRailwayMap's signaling and train protection
+  tiles (main/distant signals, ETCS/PZB/LZB/PTC, and lineside signs; zoom in to
+  view icons). Only one OpenRailwayMap railway layer can be active at a time.
+- **Live trains** is a single opt-in overlay combining free feeds:
+  - **North America (Amtrak, VIA Rail, Brightline)** via [Amtraker v3](https://api-v3.amtraker.com/v3/trains) (keyless, direct).
+  - **US Commuter Rail (MBTA Boston & SEPTA Philadelphia)** via keyless JSON feeds through `server.py` / `worker/worker.js`.
+  - **Finland** via [Fintraffic Digitraffic](https://rata.digitraffic.fi/api/v1/train-locations/latest) GPS (keyless, direct).
+  - **Central Europe** via Deutsche Bahn HAFAS radar ([v6.db.transport.rest](https://v6.db.transport.rest/radar)), updated automatically as you pan/zoom over Europe (keyless, direct).
+  - **Spain (Renfe), Ireland (Irish Rail), and Norway (Entur)** via keyless feeds through `server.py` / `worker/worker.js`.
+  - **Netherlands (NS), Sweden (Trafikverket), & Japan (ODPT)** automatically enabled if free `NS_API_KEY`, `TRAFIKVERKET_API_KEY`, or `ODPT_API_KEY` env vars (or Worker secrets) are set.
+  Refreshes every 60 seconds while enabled and visible.
