@@ -1,0 +1,8 @@
+[build]
+  publish = "docs"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/eu-trains"
+  to = "/.netlify/functions/eu-trains"
+  status = 200

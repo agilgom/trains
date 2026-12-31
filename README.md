@@ -17,7 +17,16 @@ Optional $0 free-API-key feeds automatically activate when you set environment v
 - `TRAFIKVERKET_API_KEY`: Sweden (Trafikverket TrainPosition API — free key from [api.trafikinfo.trafikverket.se](https://api.trafikinfo.trafikverket.se/))
 - `ODPT_API_KEY`: Japan (ODPT Public Transportation Open Data Center — free key from [developer.odpt.org](https://developer.odpt.org/))
 
-To enable the proxied feeds in the **Live trains** layer on a static host like GitHub Pages for $0, deploy the free-tier Cloudflare Worker in `worker/`:
+### Deploying to Netlify (recommended — includes `/api/eu-trains` proxy)
+
+Connect this repository in Netlify (configuration is already in `netlify.toml`):
+- **Publish directory:** `docs`
+- **Functions directory:** `netlify/functions` (automatically serves `/api/eu-trains` for Spain, Ireland, Norway, and US Commuter Rail MBTA + SEPTA)
+- **Optional free API keys:** Add `NS_API_KEY`, `TRAFIKVERKET_API_KEY`, or `ODPT_API_KEY` under **Site configuration → Environment variables** in Netlify.
+
+### Deploying to GitHub Pages
+
+Enable **Settings → Pages → Branch: `main` / `/docs`**. Direct feeds (US/CA, Finland, Central Europe) work out of the box. To also enable the proxied feeds on GitHub Pages for $0, deploy the free-tier Cloudflare Worker in `worker/`:
 
 ```bash
 cd worker

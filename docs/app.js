@@ -680,7 +680,9 @@ function resolveProxyEuUrl() {
     if (urlParam) return urlParam;
     if (PROXY_EU_TRAINS_URL) return PROXY_EU_TRAINS_URL;
     const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1') {
+    // Automatically use same-origin /api/eu-trains locally (server.py) and on Netlify;
+    // skip on GitHub Pages unless PROXY_EU_TRAINS_URL or ?proxy=... is configured.
+    if (host && !host.endsWith('.github.io')) {
         return '/api/eu-trains';
     }
     return '';
